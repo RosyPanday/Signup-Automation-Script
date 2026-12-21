@@ -1,0 +1,15 @@
+node_modules/
+.env*
+!.env.example
+test-results/
+playwright-report/
+videos/
+*.log
+*.zip
+*.webm
+screenshots/*
+!screenshots/consent.png
+!screenshots/empty.png
+!screenshots/setup.png
+fixtures-private/
+!screenshots/invalid-phone.png
