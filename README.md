@@ -1,16 +1,16 @@
 # Signup Process Automation Using Playwright and TypeScript
 
-QA Intern Task Round · Vrit Technologies
+Vrit Technologies QA Intern Task Round · Authorized Partner
 
-The suite exercises [Authorized Partner](https://authorized-partner.vercel.app/) in Chromium. The default run visits the real site and blocks writes at the browser boundary. It checks navigation, validation, the outgoing setup payload and recovery after an interrupted request. A separate opt-in test handles email verification and profile completion.
+The tests open [Authorized Partner](https://authorized-partner.vercel.app/) in Chromium. By default, Playwright intercepts registration requests before they leave the browser. This lets you check the form and inspect the submitted data without creating accounts.
 
-**Last assessment** — [Test report](TEST_REPORT.md) · [Consent](screenshots/consent.png) · [Setup](screenshots/setup.png) · [Validation](screenshots/empty.png) · [Phone defect](screenshots/invalid-phone.png)
+**Current result** — 12 passed, 1 failed and 1 blocked. [V09](TEST_REPORT.md#finding-qa-01--malformed-phone-reaches-the-submit-handler) reproduces a phone validation bug. The full signup test needs a staging inbox and an approved upload.
 
 ## Workflow and coverage
 
 Home → Get Started → Register Your Agency → Set up your Account → email code → Agency Details → Professional Experience → Verification and Preferences → completion notice.
 
-The application numbers four profile steps. Consent and the email challenge bring the count to six registration screens. Home is the entry point. The first two screens were exercised in Chromium. The remaining controls and rules were identified in the public registration JavaScript and require confirmation in an authorized session.
+The Chromium run covered consent and account setup. The site lists four profile steps. The email challenge and the three steps that follow it are documented from the site’s registration JavaScript. They still need a live run.
 
 | Screen | Fields and controls | Progression |
 |---|---|---|
@@ -21,11 +21,11 @@ The application numbers four profile steps. Consent and the email challenge brin
 | Experience | Years dropdown (1 through 10+), annual recruitment count (nonnegative integer), focus, success percentage (integer 0–100), one or more services via checkboxes. All required. | Back or Next |
 | Preferences | Business registration number, at least one preferred country and institution type, at least one business document (5 MiB maximum per file). Certification details and extra files optional. | Back or Submit. The test requires the application message containing “Registration completed!” |
 
-No CAPTCHA, phone OTP, radio buttons or date pickers appeared in the inspected flow. Server-side conditions could introduce additional steps. An account-created notification alone does not establish completed onboarding.
+The inspected screens showed no CAPTCHA, phone verification, radio buttons or date pickers. The live test waits for the final registration message because the site creates the account before collecting agency details.
 
 ## Setup
 
-Tested with Linux Mint 22, Node.js 24.11.0, npm 11.6.1 and Git 2.43.0. Use Node 24 and Git with network access to the site and npm. The lockfile supplies TypeScript 7.1.2, Playwright Test 1.66.1, dotenv and the Mailosaur SDK. From the repository root run
+Tested with Linux Mint 22, Node.js 24.11.0, npm 11.6.1 and Git 2.43.0. Use Node 24 and Git with network access to the site and npm. The lockfile supplies TypeScript 7.1.2, Playwright Test 1.66.1, dotenv and the Mailosaur SDK. Run these commands from the repository root.
 
 ```sh
 npm install
@@ -75,15 +75,17 @@ ALLOW_STAGING_SIGNUP=yes npx playwright test tests/live.spec.ts
 
 The test limits the temporary signup POST to one per session. It may leave a temporary user, email, verified account, saved profile or upload even if later checks fail. Coordinate cleanup with the staging owner before repeating. The OTP and downstream locators remain unverified. Live media capture is off. Treat all logs and reports as private because Playwright errors can contain field values.
 
-## Project map and evidence
+## Where to look
 
-- `pages/SignupPage.ts` handles consent, account inputs, request interception and masked screenshots. `pages/ProfilePage.ts` covers the post-code forms and completion assertion.
-- `tests/signup.spec.ts` checks homepage navigation, setup payload and data retention after a blocked request. `tests/validation.spec.ts` covers unchecked consent, empty and missing fields, email syntax, password length, complexity, confirmation and phone handling. `tests/live.spec.ts` contains the gated end-to-end flow.
-- `utils/data.ts` creates synthetic identities. `utils/inbox.ts` retrieves the actual email code. `utils/evidence.ts` writes execution.log and copies individual WebM recordings to videos/ by ID.
-- `playwright.config.ts` configures Chromium, timeouts and reporters. `tsconfig.json` enables strict checking. `.github/workflows/playwright.yml` runs read-only checks on GitHub.
-- `playwright-report/index.html` links results and evidence. `test-results/` holds raw attachments including failure screenshots. `screenshots/` contains selected masked evidence. Videos and screenshots from earlier individual runs may remain. Use execution.log for the latest run.
-- [TEST_REPORT.md](TEST_REPORT.md) records each scenario, the current defect and the blocked live test.
+| Path | Purpose |
+|---|---|
+| `tests/signup.spec.ts` | Homepage, consent, setup payload and recovery after an interrupted request |
+| `tests/validation.spec.ts` | Consent, required fields, email, password rules and phone validation |
+| `tests/fixtures.ts` | Shared browser setup that blocks writes |
+| `tests/live.spec.ts` | Opt-in registration through email verification and final submission |
+| `pages/` | Locators, form actions and navigation |
+| `utils/` | Test data, Mailosaur code retrieval and evidence collection |
+| `playwright.config.ts`, `tsconfig.json` | Browser, timeouts, reporters and TypeScript checks |
+| `.github/workflows/playwright.yml` | GitHub Actions run with live signup disabled |
 
-## Author and project
-
-Developed for the Vrit Technologies QA Intern Task Round. Contributor attribution is available in Git history.
+See [the test report](TEST_REPORT.md) for individual results and screenshots. The latest run writes to `execution.log` and `playwright-report/`. Look in `test-results/` for failure details and `videos/` for recordings named by test ID.

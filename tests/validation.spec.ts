@@ -1,42 +1,42 @@
-import { test, expect } from "@playwright/test";
-import { SignupPage, staging } from "../pages/SignupPage";
+import { test, expect, isSignupRequest } from "./fixtures";
 import { account } from "../utils/data";
 
-test("V01 unchecked agreement cannot continue", async ({ page }) => {
-  const form = new SignupPage(page);
-  await form.guard();
+test("V01 Continue stays on the terms page without consent", async ({
+  page,
+  signup,
+}) => {
   await page.goto("/register", { waitUntil: "domcontentloaded" });
-  await expect(form.consent).not.toBeChecked();
-  await form.button("Continue").click();
+  await expect(signup.consent).not.toBeChecked();
+  await signup.button("Continue").click();
   await expect(page.getByRole("link", { name: "Continue" })).toHaveAttribute(
     "href",
     "",
   );
   await expect(page).toHaveURL("/register");
-  await expect(form.field("firstName")).toHaveCount(0);
+  await expect(signup.field("firstName")).toHaveCount(0);
 });
 
 test.describe("Account validation", () => {
-  let form: SignupPage;
-  test.beforeEach(async ({ page }) => {
-    form = new SignupPage(page);
-    await form.guard();
+  test.beforeEach(async ({ page, signup }) => {
     await page.goto("/register?step=setup", { waitUntil: "domcontentloaded" });
-    await form.ready();
+    await signup.ready();
   });
-  test("V02 empty form", async () => {
-    await form.next();
+
+  test("V02 empty fields show the required messages", async ({ signup }) => {
+    await signup.next();
     for (const message of [
       "First name must be at least 2 characters",
       "Last name must be at least 2 characters",
       "Invalid email address",
-    ])
-      await expect(form.text(message)).toBeVisible();
+    ]) {
+      await expect(signup.text(message)).toBeVisible();
+    }
     await expect(
-      form.text("Password must be at least 8 characters"),
+      signup.text("Password must be at least 8 characters"),
     ).toHaveCount(2);
-    await form.capture("empty");
+    await signup.capture("empty");
   });
+
   for (const [title, changes, error] of [
     [
       "V03 missing first name",
@@ -65,46 +65,52 @@ test.describe("Account validation", () => {
       "Password must be at least 8 characters",
     ],
     [
-      "V06 mismatch",
+      "V06 password confirmation differs",
       { confirmPassword: "Different!24" },
       "Passwords do not match",
     ],
     [
-      "V07 short phone",
+      "V07 two-digit phone shows a warning",
       { phoneNumber: "12" },
       "Please enter valid phone numbers",
     ],
   ] as const) {
-    test(title, async ({ page }) => {
-      await form.fill({ ...account(), ...changes });
-      await form.next();
-      await expect(form.text(error).first()).toBeVisible();
+    test(title, async ({ page, signup }) => {
+      await signup.fill({ ...account(), ...changes });
+      await signup.next();
+      await expect(signup.text(error).first()).toBeVisible();
       await expect(page).toHaveURL("/register?step=setup");
     });
   }
-  test("V08 blank phone is accepted by the client", async ({ page }) => {
-    await form.fill({ ...account(), phoneNumber: "" });
+
+  test("V08 leaving the phone blank sends only the country code", async ({
+    page,
+    signup,
+  }) => {
+    await signup.fill({ ...account(), phoneNumber: "" });
     const [request] = await Promise.all([
-      page.waitForRequest((r) => r.url() === staging && r.method() === "POST"),
-      form.next(),
+      page.waitForRequest(isSignupRequest),
+      signup.next(),
     ]);
     expect(request.postDataJSON().phone_number).toBe("+977");
-    await expect(form.field("phoneNumber")).not.toHaveAttribute(
+    await expect(signup.field("phoneNumber")).not.toHaveAttribute(
       "aria-invalid",
       "true",
     );
   });
 
-  test("V09 invalid phone must prevent a setup request", async ({ page }) => {
-    await form.fill({ ...account(), phoneNumber: "12" });
+  test("V09 a rejected phone number should stop submission", async ({
+    page,
+    signup,
+  }) => {
+    await signup.fill({ ...account(), phoneNumber: "12" });
     const attempts: string[] = [];
     page.on("request", (r) => {
-      if (r.url() === staging && r.method() === "POST")
-        attempts.push(r.postDataJSON().phone_number);
+      if (isSignupRequest(r)) attempts.push(r.postDataJSON().phone_number);
     });
-    await form.next();
-    await expect(form.text("Please enter valid phone numbers")).toBeVisible();
-    await form.capture("invalid-phone");
+    await signup.next();
+    await expect(signup.text("Please enter valid phone numbers")).toBeVisible();
+    await signup.capture("invalid-phone");
     expect(
       attempts,
       "Invalid phone reached the intercepted registration endpoint",

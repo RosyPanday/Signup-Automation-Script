@@ -1,12 +1,10 @@
-import { test, expect } from "@playwright/test";
-import { SignupPage, staging } from "../pages/SignupPage";
+import { test, expect, isSignupRequest } from "./fixtures";
 import { account } from "../utils/data";
 
-test("S01 homepage through setup to intercepted staging request", async ({
+test("S01 setup sends the entered details and keeps the email after a network error", async ({
   page,
+  signup,
 }) => {
-  const signup = new SignupPage(page);
-  await signup.guard();
   await signup.enter();
   await signup.capture("consent");
   await signup.agree();
@@ -17,10 +15,7 @@ test("S01 homepage through setup to intercepted staging request", async ({
     "true",
   );
   await signup.capture("setup");
-  const request = page.waitForRequest(
-    (r) => r.url() === staging && r.method() === "POST",
-    { timeout: 15000 },
-  );
+  const request = page.waitForRequest(isSignupRequest, { timeout: 15000 });
   const [sent] = await Promise.all([request, signup.next()]);
   expect(sent.postDataJSON().email_address).toBe(data.email);
   expect(sent.postDataJSON().phone_number).toBe("+977" + data.phoneNumber);

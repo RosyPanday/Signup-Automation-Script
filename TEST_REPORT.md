@@ -2,7 +2,7 @@
 
 **21 December 2026 · 14 cases · 12 PASS · 1 FAIL · 1 BLOCKED**
 
-Thirteen cases executed in Chromium. One live test appears as skipped in Playwright and is counted as blocked here. Registration success remains unverified. No registration POST was delivered to the service.
+Playwright ran 13 tests and skipped S02 because the staging credentials and test document were unavailable. All registration requests were intercepted locally.
 
 ## Environment
 
@@ -45,7 +45,7 @@ The public setup schema accepts a phone string and the request builder concatena
 
 ## Execution notes and evidence
 
-The initial run exposed an incorrect test assumption about the request key and another about blank phone validation. Inspection confirmed email_address and the prefix-only value. Both tests were corrected and rerun. The live flow uses a separate spec to isolate capture settings. TypeScript checking passed. The application defect remains an ordinary failing assertion.
+Two early assertions needed correction. The request uses `email_address`, and leaving the phone blank sends `+977` without a warning. Both checks passed on rerun. Two earlier runs hit 15-second timeouts while loading consent and opening setup. Both transitions now use the browser navigation timeout of 45 seconds. V09 still failed.
 
 - [Consent](screenshots/consent.png), [filled setup](screenshots/setup.png), [empty form](screenshots/empty.png) and [invalid phone](screenshots/invalid-phone.png)
 - Local execution.log, final.log, videos/S01.webm and videos/V09.webm

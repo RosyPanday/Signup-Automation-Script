@@ -43,9 +43,11 @@ export class SignupPage {
       .getByRole("link", { name: "Get Started", exact: true })
       .first()
       .click();
-    await expect(this.page).toHaveURL("/register");
+    await this.page.waitForURL("/register", { waitUntil: "domcontentloaded" });
     await expect(this.page).toHaveTitle("Authorized Partner");
-    await expect(this.text("Register Your Agency")).toBeVisible();
+    await expect(this.text("Register Your Agency")).toBeVisible({
+      timeout: 45000,
+    });
     await expect(this.consent).not.toBeChecked();
   }
   async agree() {
@@ -55,7 +57,9 @@ export class SignupPage {
       this.page.getByRole("link", { name: "Continue" }),
     ).toHaveAttribute("href", /step=setup/);
     await this.button("Continue").click();
-    await expect(this.page).toHaveURL("/register?step=setup");
+    await this.page.waitForURL("/register?step=setup", {
+      waitUntil: "domcontentloaded",
+    });
     await this.ready();
   }
   async ready() {
