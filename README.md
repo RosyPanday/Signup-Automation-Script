@@ -89,3 +89,4 @@ The test limits the temporary signup POST to one per session. It may leave a tem
 | `.github/workflows/playwright.yml` | GitHub Actions run with live signup disabled |
 
 See [the test report](TEST_REPORT.md) for individual results and screenshots. The latest run writes to `execution.log` and `playwright-report/`. Look in `test-results/` for failure details and `videos/` for recordings named by test ID.
+# Signup-Automation-Script
