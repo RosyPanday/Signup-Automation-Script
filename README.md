@@ -4,7 +4,7 @@ Vrit Technologies QA Intern Task Round · Authorized Partner
 
 The tests open [Authorized Partner](https://authorized-partner.vercel.app/) in Chromium. By default, Playwright intercepts registration requests before they leave the browser. This lets you check the form and inspect the submitted data without creating accounts.
 
-**Current result** — 12 passed, 1 failed and 1 blocked. [V09](TEST_REPORT.md#finding-qa-01--malformed-phone-reaches-the-submit-handler) reproduces a phone validation bug. The full signup test needs a staging inbox and an approved upload.
+**Current result** — 12 passed, 1 expected failure and 1 blocked. [V09](TEST_REPORT.md#finding-qa-01--malformed-phone-reaches-the-submit-handler) reproduces a phone validation bug. The full signup test needs a staging inbox and an approved upload.
 
 ## Workflow and coverage
 
@@ -46,7 +46,7 @@ npx playwright test --debug
 npx playwright show-report
 ```
 
-Headed and debug modes require a desktop. The runner uses one worker with no retries to keep failures visible and avoid repeating writes. V09 currently causes a nonzero exit. The HTML report still opens. The GitHub Actions workflow publishes artifacts even on failure. A new run replaces the local HTML report and test-results directory.
+Headed and debug modes require a desktop. The runner uses one worker with no retries to keep failures visible and avoid repeating writes. V09 uses Playwright’s expected-failure marker for QA-01. A missing warning, a different request payload or an unexpected pass still fails CI. The GitHub Actions workflow publishes artifacts even on failure. A new run replaces the local HTML report and test-results directory.
 
 ## Configuration and side effects
 

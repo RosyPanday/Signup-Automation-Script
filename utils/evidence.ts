@@ -18,9 +18,13 @@ export default class Evidence implements Reporter {
   }
   onTestEnd(test: TestCase, result: TestResult) {
     const id = test.title.split(" ")[0];
+    const status =
+      test.expectedStatus === "failed" && result.status === "failed"
+        ? "expected failure"
+        : result.status;
     appendFileSync(
       "execution.log",
-      result.status + " " + test.title + " " + result.duration + "ms\n",
+      status + " " + test.title + " " + result.duration + "ms\n",
     );
     for (const file of result.attachments) {
       if (file.name === "video" && file.path)

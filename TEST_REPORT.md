@@ -1,6 +1,6 @@
 # Authorized Partner signup test report
 
-**21 December 2026 · 14 cases · 12 PASS · 1 FAIL · 1 BLOCKED**
+**21 December 2026 · 14 cases · 12 PASS · 1 EXPECTED FAILURE · 1 BLOCKED**
 
 Playwright ran 13 tests and skipped S02 because the staging credentials and test document were unavailable. All registration requests were intercepted locally.
 
@@ -32,7 +32,7 @@ V02–V12 open the public account setup screen in an isolated browser context. E
 | V06 | Change confirmation only | Passwords do not match | Matching message on setup | PASS |
 | V07 | Enter phone 12 | Please enter valid phone numbers | Matching warning on setup | PASS |
 | V08 | Leave phone blank with Nepal selected | Characterize observed client behavior, no invalid state and prefix-only payload | Intercepted +977 with no invalid state | PASS |
-| V09 | Enter phone 12 and monitor setup requests | Client rejects invalid phone before POST | Warning appeared alongside a POST attempt containing +97712 | FAIL |
+| V09 | Enter phone 12 and monitor setup requests | Client rejects invalid phone before POST | Warning appeared alongside a POST attempt containing +97712 | FAIL (expected) |
 | V10 | Omit digit from both passwords | Password must contain at least one number | Matching message on setup | PASS |
 | V11 | Omit special character from both passwords | Password must contain at least one special character | Matching message on setup | PASS |
 | V12 | Omit uppercase from both passwords | Password must contain at least one uppercase letter | Matching message on setup | PASS |
@@ -45,7 +45,9 @@ The public setup schema accepts a phone string and the request builder concatena
 
 ## Execution notes and evidence
 
-Two early assertions needed correction. The request uses `email_address`, and leaving the phone blank sends `+977` without a warning. Both checks passed on rerun. Two earlier runs hit 15-second timeouts while loading consent and opening setup. Both transitions now use the browser navigation timeout of 45 seconds. V09 still failed.
+Two early assertions needed correction. The request uses `email_address`, and leaving the phone blank sends `+977` without a warning. Both checks passed on rerun. Two earlier runs hit 15-second timeouts while loading consent and opening setup. Both transitions now use the browser navigation timeout of 45 seconds. The first GitHub run also missed the V07 warning. Both phone tests now type the digits, verify the field value, move focus and click Next before checking the invalid state and warning.
+
+V09 still reproduces QA-01. Only the final assertion that no request should be sent is marked as an expected failure. Earlier checks reject other payloads and duplicate attempts. If the application starts blocking the request, Playwright reports an unexpected pass. Remove the marker once the fix is confirmed.
 
 - [Consent](screenshots/consent.png), [filled setup](screenshots/setup.png), [empty form](screenshots/empty.png) and [invalid phone](screenshots/invalid-phone.png)
 - Local execution.log, final.log, videos/S01.webm and videos/V09.webm

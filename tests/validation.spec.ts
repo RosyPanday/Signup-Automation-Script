@@ -1,4 +1,5 @@
 import { test, expect, isSignupRequest } from "./fixtures";
+import type { SignupPage } from "../pages/SignupPage";
 import { account } from "../utils/data";
 
 test("V01 Continue stays on the terms page without consent", async ({
@@ -69,11 +70,6 @@ test.describe("Account validation", () => {
       { confirmPassword: "Different!24" },
       "Passwords do not match",
     ],
-    [
-      "V07 two-digit phone shows a warning",
-      { phoneNumber: "12" },
-      "Please enter valid phone numbers",
-    ],
   ] as const) {
     test(title, async ({ page, signup }) => {
       await signup.fill({ ...account(), ...changes });
@@ -82,6 +78,23 @@ test.describe("Account validation", () => {
       await expect(page).toHaveURL("/register?step=setup");
     });
   }
+
+  async function submitShortPhone(signup: SignupPage) {
+    const { phoneNumber, ...details } = account();
+    await signup.fill(details);
+    const phone = signup.field("phoneNumber");
+    await phone.pressSequentially("12");
+    await expect(phone).toHaveValue("12");
+    await phone.press("Tab");
+    await signup.next();
+    await expect(phone).toHaveAttribute("aria-invalid", "true");
+    await expect(signup.text("Please enter valid phone numbers")).toBeVisible();
+  }
+
+  test("V07 two-digit phone shows a warning", async ({ page, signup }) => {
+    await submitShortPhone(signup);
+    await expect(page).toHaveURL("/register?step=setup");
+  });
 
   test("V08 leaving the phone blank sends only the country code", async ({
     page,
@@ -103,14 +116,16 @@ test.describe("Account validation", () => {
     page,
     signup,
   }) => {
-    await signup.fill({ ...account(), phoneNumber: "12" });
     const attempts: string[] = [];
     page.on("request", (r) => {
       if (isSignupRequest(r)) attempts.push(r.postDataJSON().phone_number);
     });
-    await signup.next();
-    await expect(signup.text("Please enter valid phone numbers")).toBeVisible();
+    await submitShortPhone(signup);
     await signup.capture("invalid-phone");
+
+    // Only the documented single request qualifies as QA-01.
+    if (attempts.length) expect(attempts).toEqual(["+97712"]);
+    test.fail(true, "QA-01: the client submits +97712 despite the warning");
     expect(
       attempts,
       "Invalid phone reached the intercepted registration endpoint",
